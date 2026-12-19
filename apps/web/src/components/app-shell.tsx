@@ -21,10 +21,12 @@ function Navbar() {
   const [menu, setMenu] = useState(false);
   const prefix = pathname.match(/^\/programs\/0x[a-fA-F0-9]{40}(?=\/|$)/)?.[0] ?? "";
   const section = pathname.slice(prefix.length);
-  const active = ["/reports","/rewards","/workspace"].includes(section) ? section : "/programs";
+  const active = pathname === "/" || pathname === "/demo" ? null :
+    ["/reports","/rewards","/workspace"].includes(section) ? section : "/programs";
   function links() {
     return routes.map(([href, label]) =>
-      <Link key={href} href={href === "/programs" ? href : prefix + href} aria-current={active === href ? "page" : undefined}
+      <Link key={href} href={href === "/programs" ? href : prefix + href} prefetch={active === null ? false : undefined}
+        aria-current={active === href ? "page" : undefined}
         onClick={() => setMenu(false)}>{label}</Link>);
   }
   return <header className="site-head"><div className="container nav-inner">

@@ -1,5 +1,7 @@
 # Operasional demo lokal
 
+[Panduan pemulihan dan kesiapan mainnet](readiness.md) memuat skenario gangguan, batas verifikasi, dan kriteria sebelum penggunaan dana riil. `npm run test:recovery` menguji pemulihan database sintetis, percobaan ulang saat relayer pulih, dan finalisasi tertunda tanpa mengirim transaksi.
+
 ## Lingkungan
 
 - Jalankan aplikasi dari root. `npm run web:db` menyiapkan cluster privat dan menerapkan migrasi tanpa menghapus laporan. `npm run web:db:stop` menghentikan cluster itu. Untuk menyalakannya lagi jalankan `npm run web:db`.

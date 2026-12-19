@@ -5,6 +5,7 @@ import { generateKey } from "openpgp";
 import { zeroAddress, zeroHash } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { isolatedDatabase, rpcFor, testProgram } from "./isolated.mjs";
+import { restoredCopy } from "./recovery.mjs";
 import { policyHash } from "../../apps/web/src/lib/policy.ts";
 import { approvalStatement, keyStatement } from "../../apps/web/src/lib/program.ts";
 import { disclosureDigest, publicationStatement } from "../../apps/web/src/lib/correspondence.ts";
@@ -195,5 +196,34 @@ test("a signed report survives rotation, review, remediation, payout eligibility
     await assert.rejects(draft(3),{status:409});
     assert.equal((await context(sponsor)).disclosure.published,text);
     assert.notEqual(second.digest,zeroHash);
+  });
+
+  await t.test("restore a signed report and disclosure without reviving sessions or login challenges",async()=>{
+    await db.query("INSERT INTO sessions VALUES('fixture',$1,'local',now()+interval '1 hour')",[author.address]);
+    await db.query("INSERT INTO challenges VALUES('fixture',$1,'nonce','message','local',now()+interval '1 hour')",[author.address]);
+    const tx = word(), block = word();
+    await db.query("INSERT INTO index_checkpoints VALUES($1,1234,$2)",[vault,block]);
+    await db.query(`INSERT INTO chain_events(vault,tx_hash,log_index,block_number,block_hash,action,outcome,paid_award)
+      VALUES($1,$2,0,1234,$3,'Claim','Paid',$4)`,[vault,tx,block,awardId]);
+    await restoredCopy(db, async copy=>{
+      for(const table of ["sessions","challenges"]) {
+        assert.equal((await copy.query("SELECT 1 FROM "+table)).rowCount,0);
+        assert.equal((await db.query("SELECT 1 FROM "+table)).rowCount,1);
+      }
+      for(const table of ["programs","report_keys","triager_approvals","report_events","report_notes",
+        "disclosures","index_checkpoints","chain_events","reports"]) {
+        const query = "SELECT md5(row_to_json(r)::text) AS digest FROM "+table+" r ORDER BY 1";
+        const expected = (await db.query(query)).rows;
+        assert.ok(expected.length,table);
+        assert.deepEqual((await copy.query(query)).rows,expected,table);
+      }
+      const { rows:[report] } = await copy.query(`SELECT id,author,award_id AS "awardId",ciphertext,
+        json_build_object('wallet',k.wallet,'armor',k.armor,'fingerprint',k.fingerprint,'signature',k.signature) AS "authorKey"
+        FROM reports r JOIN report_keys k ON k.vault=r.vault AND k.wallet=r.author WHERE id=$1`,[id]);
+      const reopened = await openReport(report,c.key,rotated);
+      assert.ok(reopened.files[0].data === files[0].data);
+      assert.ok(reopened.title === fields.title);
+      await assert.rejects(openReport(report,b.key,rotated));
+    });
   });
 });

@@ -55,7 +55,7 @@ Konfigurasi [aset uji Zama](https://www.zama.org/post/zama-developer-program-mai
 4. **Klaim.** Penerima memanggil `claim`. Periksa `Finalized` untuk operasi itu dan `statusOf(awardId)` sebelum menampilkan `Paid`. Transfer nol mengembalikan status ke `Reserved` sehingga klaim bisa dicoba lagi. Transfer sebagian masuk `Reconcile`. V1 menunggu rekonsiliasi manual. V2 mengakumulasi pembayaran aktual dan hanya mentransfer sisa saat penerima mengulang klaim.
 5. **Penutupan.** Sponsor memanggil `closeIntake`. Triager dan sponsor masih dapat menyelesaikan otorisasi serta reservasi selama waktu blok kurang dari `refundAfter`. Sejak batas itu, sponsor bisa menarik saldo bebas lewat `refundAvailable`. Refund parsial menyisakan selisih untuk percobaan berikutnya. Reward yang sudah dicadangkan tetap bisa diklaim setelah `Settled`.
 
-Skenario fork memulai dengan 100 token. Deposit 101 gagal, deposit 100 berhasil, lalu reservasi 40 menyisakan 60. Reservasi kedua sebesar 70 ditolak. Penerima mendapat 40 dan sponsor menarik kembali 60. Simulator memakai jumlah aset dasar publik sebagai batas atas suplai wrapper sebelum fork lewat `forkUnknown`. Tes ini tidak mengungkap suplai rahasia atau saldo historis pengguna.
+Skenario fork memulai dengan 100 token. Deposit 101 gagal, deposit 100 berhasil, lalu pembayaran 40 menyisakan 60. Reservasi kedua sebesar 70 ditolak. Sponsor merevisi award yang sama menjadi 1. Setelah klaim, penerima mendapatkan total 41 dan sponsor menarik kembali 59. Simulator memakai jumlah aset dasar publik sebagai batas atas suplai wrapper sebelum fork lewat `forkUnknown`. Tes ini tidak mengungkap suplai rahasia atau saldo historis pengguna.
 
 ## Menghubungkan klien
 

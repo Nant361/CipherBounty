@@ -1,65 +1,75 @@
 # CipherBounty
 
-CipherBounty memisahkan isi laporan bug dari pembayaran reward. Researcher mengenkripsi laporan untuk dirinya dan triager. Sponsor menerima rekomendasi terpisah, lalu mencadangkan reward dengan Zama FHE. Researcher bisa memeriksa nominal yang diterima. Pengunjung bisa memeriksa status pembayaran di BSC Testnet.
+[Judge guide](docs/judges.md) · [Testnet evidence](docs/testnet.md) · [Mainnet readiness](docs/readiness.md) · [Bahasa Indonesia](README.id.md)
 
-**Demo khusus chain 97 dengan cUSDCMock dan laporan sintetis.** Frontend dan PostgreSQL dijalankan lokal. Kontrak belum diaudit independen. Jangan gunakan dana mainnet, kunci produksi atau laporan kerentanan nyata.
+A large bug bounty can signal the severity of a finding before a fix ships. CipherBounty lets sponsors fund a program, reserve a reward and pay a researcher without putting the amount in a public escrow event. Anyone can check the payment outcome.
 
-[Panduan tiga peran](docs/web.md) · [Arsitektur](docs/architecture.md) · [Bukti testnet](docs/testnet.md) · [Kontrak dan SDK](docs/contracts.md) · [Operasional](docs/operations.md) · [Asal komponen](THIRD_PARTY_NOTICES.md)
+The [V2 escrow](contracts/src/ProgramEscrowV2.sol) uses Zama fully homomorphic encryption (FHE) to check that a proposed reward is positive, within the program limit and covered by the **encrypted** balance. An invalid request reserves zero. The sponsor can revise it on the same award. A separate OpenPGP envelope protects the technical report.
 
-## Coba dari komputer sendiri
+**BSC Testnet only, chain 97.** Contracts are deployed with cUSDCMock. The web app and PostgreSQL run locally. Use synthetic reports, disposable test accounts and test tokens only. The contracts have not been independently audited.
 
-Siapkan Node.js 22.13+ seri 22 atau 24+, npm dan PostgreSQL lokal. Pastikan `initdb` serta `pg_ctl` tersedia di PATH. Jalankan sebagai pengguna biasa di macOS atau Linux.
+## Review without a wallet
+
+| Evidence | What to check |
+| --- | --- |
+| [Relay V2](https://testnet.bscscan.com/address/0x95eac5E045B0131B9e2ae81D82e2EE1A04dA22AB) | [Top-up](https://testnet.bscscan.com/tx/0x38c2b0dae8c642ff957f3f6386be7063b9ec33385405ae8a19b463a2d1154983), [triager rotation](https://testnet.bscscan.com/tx/0x7fbefd78c06a4648cd1970043c2cb23566039d39615ee14d83ce6d3d8bf5b3d9), [claim paid](https://testnet.bscscan.com/tx/0x9dfea40f706553dead27edc31ea50ad671660cf18c316f6cbc85f3f7c5ecc84c), [opt-in earnings](https://testnet.bscscan.com/tx/0x1bb0676ab797b10bfcdb0959dba8c2a1ec0e66a76d1ec7c5250ac2e61aaf3dd6) and [refund](https://testnet.bscscan.com/tx/0x6d340d3b9baa64709025b552a2913a6dbee8e82e8a20cdda12c0f8dd49226bd1). Settled. |
+| [Sandbox V1](https://testnet.bscscan.com/address/0xA2cefB955364b91a5dd725B53aD9d98bc0D02ceD) | The sponsor requested 70 with 60 left. [Declined](https://testnet.bscscan.com/tx/0xa663bda9799b4b2abc9254ca5b8c6ae0117843c3ab6c989c20731511714a8d22), [revised](https://testnet.bscscan.com/tx/0x74afd258da54026404822d390faa92f22cc161669c5025666ac59cc802d008ed), then [paid](https://testnet.bscscan.com/tx/0xb6ace56f92dbf0a724e493d2643a5951ac4d1f3d54736bb85cd2483f5188cb8a). |
+| [V2 replay](contracts/test/ProgramEscrowV2.t.sol) | A local Foundry test reproduces that rejection and revision on V2. CI compares the [displayed amounts](packages/chain/demo-v2.json) against a fresh run. |
+| [Lab V1](https://testnet.bscscan.com/address/0x9282869FBF95097F7821F6A2a4a1358B02C75580) | Separate program created in the browser. Its [deployment manifest](packages/chain/deployments/bsc-lab.json) records the funding and payout. |
+
+Test amounts are deliberately disclosed by the demo participants. Public receipts verify outcomes. A successful transaction can still record a declined reservation.
+
+## Run the guided demo
+
+Use Node.js 22.13+ on the 22.x line or Node.js 24+, and npm. The overview and guided replay require no database, seed data, secrets or RPC connection. The optional **Verify receipts** button reads public BSC Testnet RPCs.
 
 ```sh
 git clone https://github.com/Nant361/CipherBounty.git
 cd CipherBounty
 npm ci --ignore-scripts --no-audit --no-fund
-npm run web:db
-npm run web:seed:lab
-npm run web:seed:release
-npm run web:index
 npm run web:build
 npm run web:start
 ```
 
-Buka [Programs](http://127.0.0.1:3097/programs) dan pilih [Relay](http://127.0.0.1:3097/programs/0x95eac5E045B0131B9e2ae81D82e2EE1A04dA22AB) → **Onchain activity**. Alur ini hanya membaca testnet dan tidak memerlukan wallet. Perintah `seed` memeriksa deployment lalu memasukkan metadata dan bukti publik. Kunci pengguna, laporan dan ringkasan lokal tidak ikut tersalin.
+1. Open [the overview](http://127.0.0.1:3097/) and compare Public, Sponsor, Triager and Researcher access to one sample payout.
+2. Follow [the guided demo](http://127.0.0.1:3097/demo) from funding through a declined reservation, a revision and payment.
+3. Open [testnet receipts](http://127.0.0.1:3097/demo#receipts) and choose **Verify receipts**. Each row links to BscScan even if an RPC is unavailable.
 
-Untuk pengembangan cepat, jalankan `npm run web:dev` setelah `web:db`. Sandbox sudah tersedia dari manifest. Langkah `seed` dan `web:index` bersifat opsional untuk pengembangan. Untuk mencoba peran sendiri, buat [program baru](http://127.0.0.1:3097/programs/new) dengan wallet uji dan ikuti [panduan](docs/web.md). Perubahan kontrak memerlukan tBNB untuk gas.
+![CipherBounty overview and the public view of a sample Relay payout](docs/images/overview.png)
 
-## Bukti BSC Testnet
+## Run the full app
 
-| Program | Versi | Hasil uji |
-| --- | --- | --- |
-| [Relay](https://testnet.bscscan.com/address/0x95eac5E045B0131B9e2ae81D82e2EE1A04dA22AB) | [V2](contracts/src/ProgramEscrowV2.sol) | [Deposit 3](https://testnet.bscscan.com/tx/0x520074d5b51f155a02def67a268f157c1c7d4603ac86296ee3087d49c6dc3258) dan [top-up 2](https://testnet.bscscan.com/tx/0x38c2b0dae8c642ff957f3f6386be7063b9ec33385405ae8a19b463a2d1154983), [rotasi triager](https://testnet.bscscan.com/tx/0x7fbefd78c06a4648cd1970043c2cb23566039d39615ee14d83ce6d3d8bf5b3d9), [payout 1](https://testnet.bscscan.com/tx/0x9dfea40f706553dead27edc31ea50ad671660cf18c316f6cbc85f3f7c5ecc84c), [reputasi privat](https://testnet.bscscan.com/tx/0x1bb0676ab797b10bfcdb0959dba8c2a1ec0e66a76d1ec7c5250ac2e61aaf3dd6) dan [refund 4](https://testnet.bscscan.com/tx/0x6d340d3b9baa64709025b552a2913a6dbee8e82e8a20cdda12c0f8dd49226bd1). Saldo tersedia nol dan fase `Settled`. |
-| [Lab](https://testnet.bscscan.com/address/0x9282869FBF95097F7821F6A2a4a1358B02C75580) | [V1](contracts/src/ProgramEscrow.sol) | Pembuatan escrow terpisah lewat browser, deposit 5 dan payout 1. Tetap `Open`. |
-| [Sandbox](https://testnet.bscscan.com/address/0xA2cefB955364b91a5dd725B53aD9d98bc0D02ceD) | V1 | Deposit 100, payout 40, [reservasi 70 ditolak](https://testnet.bscscan.com/tx/0xa663bda9799b4b2abc9254ca5b8c6ae0117843c3ab6c989c20731511714a8d22) saat tersedia 60, lalu payout 1. Tetap `Open`. |
+Use a second terminal at the repo root. Install PostgreSQL with `initdb`, `pg_ctl`, `pg_dump` and `pg_restore` on PATH. Run as an ordinary user on macOS or Linux. Leave `CIPHERBOUNTY_DATABASE_URL` unset for the private local cluster.
 
-Nominal sintetis itu sengaja dicantumkan dari hasil dekripsi oleh wallet yang berhak. Verifikasi publik Relay dapat diulang dengan `npm run testnet:verify:release`. [Manifest](packages/chain/deployments/bsc-release.json) mencatat 22 transaksi dan gas total 0,0010219077 tBNB. [Rincian semua uji](docs/testnet.md) mencakup keterbatasan verifikasi.
+```sh
+npm run web:db
+npm run web:seed:lab
+npm run web:seed:release
+npm run web:index
+```
 
-![Riwayat aktivitas publik Relay di BSC Testnet](docs/images/relay.png)
+Open [Programs](http://127.0.0.1:3097/programs). Sandbox is built in. The optional seed and index commands validate public data over RPC and import public history for Lab and Relay. They cannot recover report contents, private keys or signed-in sessions.
 
-## Cara kerjanya
+To run a new case, follow [the three-role exercise](docs/judges.md#try-a-new-program) with your own test wallets. This path sends testnet transactions. You can inspect the existing examples without sending any.
 
-- **Satu escrow per program.** Aplikasi mencocokkan transaksi pembuatan, bytecode dan komitmen kebijakan sebelum mendaftarkan program. Program baru menggunakan V2. V1 tetap didukung tanpa mengubah kontrak yang sudah berjalan.
-- **Laporan privat.** Browser memakai OpenPGP untuk judul, severity, catatan dan lampiran. Kunci triager diverifikasi terhadap wallet dan persetujuan sponsor. Setelah rotasi, penulis memilih laporan yang akan dibagikan ulang.
-- **Pembayaran.** Triager mengotorisasi penerima berdasarkan persetujuan EIP-712. Kontrak memeriksa nominal positif, batas dan anggaran secara terenkripsi. Setiap perpindahan dana menunggu finalisasi dengan bukti Zama. Hanya transfer penuh yang menjadi `Paid`.
-- **Setelah review.** Sponsor bisa mencatat PR GitHub yang sudah digabung. Researcher dapat mengonfirmasi perbaikan dan memilih untuk menghitung payout dalam total privat per program. Ringkasan publik perlu dua persetujuan untuk revisi yang sama dan langkah terbit tersendiri.
+## Test and reproduce
 
-Alamat wallet, waktu, status, keikutsertaan reputasi, batas reward dan jumlah token saat wrapping tetap terlihat. API mengetahui metadata laporan. Mengganti triager tidak menghapus file lama di perangkat orang lain. [Diagram dan tabel akses](docs/architecture.md) menjelaskan batas tiap lapisan.
+Install [Foundry](https://getfoundry.sh/introduction/installation/) with Forge 1.7.1 and Solidity 0.8.30, plus Chrome for browser tests. After downloading dependencies and the compiler, the local contract suite runs offline.
 
-## Verifikasi
-
-Pasang [Foundry](https://getfoundry.sh/introduction/installation/) dan Chrome untuk rangkaian tes lengkap. Jalankan dari root setelah setup di atas. `npm test` membandingkan ABI dan bytecode kedua versi dengan build Solidity 0.8.30. [CI](.github/workflows/ci.yml) menggunakan Forge 1.7.1, Node 22, PostgreSQL dan browser dengan identitas sementara.
-
-| Perintah | Pemeriksaan |
+| Command | Coverage |
 | --- | --- |
-| `npm test` | Kontrak lokal, format, SDK, tipe, ABI dan bytecode |
-| `npm run web:types && npm run web:lint` | Tipe dan lint frontend serta API |
-| `npm run test:web && npm run test:web:db` | Kebijakan, envelope, riwayat, hak akses dan perubahan bersamaan di database sementara |
-| `npm run test:web:disclosure` | Tiga sesi browser, SIWE, catatan, perbaikan dan persetujuan ulang. Memerlukan build produksi dan port lokal 3098 yang kosong. |
-| `npm run test:web:browser` | API, perubahan wallet, kesalahan RPC, navigasi dan layout di server lokal 3097 |
-| `npm run test:web:lab && npm run test:web:release` | Navigasi lintas escrow dan status program terdaftar termasuk Relay saat RPC putus |
-| `npm run test:web:bootstrap` | Dua putaran seed dan sinkronisasi riwayat dari testnet di database kosong |
-| `npm run test:fork && npm run test:relayer` | Skenario token di fork lokal dan bukti input SDK pada verifier BSC |
+| `npm test` | Solidity, formatting, ABI and bytecode parity, FHEVM simulation, V2 replay consistency, TypeScript SDK |
+| `npm run demo:v2` | Run only the contract replay and compare its output with the walkthrough |
+| `npm run web:types && npm run web:lint && npm run test:web` | Type checks, lint, encryption envelopes, program deployment and public receipt validation |
+| `npm run test:web:guide` | Browser replay, role views, responsive layouts, accessibility and RPC failure states on port 3097 |
+| `CB_VERIFY_LIVE=1 npm run test:web:guide` | Also check all seven public receipts over RPC |
+| `npm run test:recovery` | Dump and restore a temporary database, reopen signed evidence, retry a delayed proof and check settlement once |
+| `npm run test:web:db && npm run test:web:disclosure` | Isolated SQL tests and three browser sessions for publication consent. Requires a build and a free port 3098. |
+| `npm run test:web:browser` | Local API, wallet changes, outage recovery, review and payout screens on port 3097 |
+| `npm run test:web:lab && npm run test:web:release` | Cross-program navigation and role checks after importing Lab and Relay |
+| `npm run test:web:bootstrap` | Rebuild public history twice in a fresh database using RPC |
+| `npm run test:fork && npm run test:relayer` | Local testnet fork, wrapper compatibility and a fresh SDK input proof |
 
-Tes integrasi memerlukan jaringan. Semua perintah pada tabel berjalan tanpa private key pengguna dan tanpa mengirim transaksi testnet. Lihat [pedoman keamanan](SECURITY.md) untuk batas penggunaan dan pelaporan masalah.
+The tests above do not broadcast transactions. See [CI](.github/workflows/ci.yml) for the automated subset. The [judge guide](docs/judges.md) covers decryption permissions, how to reproduce each proof and limitations. Additional implementation notes in Indonesian cover [architecture](docs/architecture.md), [contract operations](docs/contracts.md), [the browser workflow](docs/web.md) and [recovery](docs/operations.md).
+
+[Security](SECURITY.md) · [Component origins and third-party notices](THIRD_PARTY_NOTICES.md)

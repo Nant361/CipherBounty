@@ -80,6 +80,27 @@ test("a resumed pending payment prepares only finalize with the matching proof",
   await assert.rejects(client.prepareFinalization(7n), /no longer pending/);
 });
 
+test("a relayer outage leaves the same claim resumable without a second transfer", async t => {
+  const { client, state } = setup(t);
+  const claim = await client.readPending();
+  let offline = true;
+  const attempts = t.mock.method(Decryption.prototype, "decryptPublicValues", async () => {
+    if (offline) throw new Error("Relayer temporarily offline");
+    return { clearValues: { [handle]: 1 }, abiEncodedClearValues: toHex(1, { size: 32 }), decryptionProof: "0x1234" };
+  });
+  await assert.rejects(client.prepareFinalization(7n), /Relayer temporarily offline/);
+  assert.deepEqual(await client.readPending(), claim);
+  offline = false;
+  const tx = await client.prepareFinalization(7n);
+  assert.deepEqual(attempts.mock.calls.map(call => call.arguments[0]), [[handle], [handle]]);
+  assert.deepEqual(decodeFunctionData({ abi, data: tx.data }), {
+    functionName: "finalize", args: [7n, 1, "0x1234"],
+  });
+  state.id = 0n;
+  await assert.rejects(client.prepareFinalization(7n), /no longer pending/);
+  assert.equal(attempts.mock.callCount(), 2);
+});
+
 test("a concurrent finalizer invalidates the prepared transaction", async t => {
   const { client, state } = setup(t);
   t.mock.method(Decryption.prototype, "decryptPublicValues", async () => {

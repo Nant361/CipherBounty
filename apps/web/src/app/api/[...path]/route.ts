@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { authenticate } from "@/server/auth";
 import { snapshot } from "@/server/chain";
+import { checkDemo } from "@/server/demo";
 import { indexedActivity } from "@/server/indexer";
 import { approveKey, keysFor, register, reports, submit, updateReport } from "@/server/reports";
 import { getProgram, listPrograms, registerProgram } from "@/server/programs";
@@ -25,6 +26,10 @@ async function scope(parts: string[], publicRead = false) {
 export async function GET(req: NextRequest, context: Context) {
   try {
     const { path } = await context.params;
+    if (path.length === 2 && path[0] === "demo" && path[1] === "receipts") {
+      try { return json(await checkDemo()); }
+      catch { throw new Problem(503, "Could not check receipts on BSC Testnet."); }
+    }
     if (path.length === 1 && path[0] === "programs") return json(await listPrograms());
     const { project, parts } = await scope(path, true);
     const route = parts.join("/");

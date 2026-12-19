@@ -76,7 +76,10 @@ sequenceDiagram
 | Bukti GitHub | Pihak pada laporan | URL PR publik, SHA dan waktu merge disimpan sebagai metadata. Verifikasi merge tidak memastikan perbaikan benar. |
 | Draf disclosure | Researcher dan sponsor | API menyimpan ciphertext, nomor versi, digest dengan salt acak di dalam pesan, dan persetujuan wallet. |
 | Ringkasan terbit | Pengunjung program | Endpoint publik hanya mengirim teks dan waktu. Teks asli yang disetujui dikirim saat aksi terbit. |
-| Saldo dan reward | Sesuai ACL kontrak | Kode hasil, aksi, alamat dan waktu publik. Mint, approve dan wrap token biasa memperlihatkan jumlah. |
+| Saldo tersedia | Sponsor | Mint, approve dan wrap token biasa memperlihatkan jumlah. |
+| Nominal yang dicadangkan | Sponsor dan penerima setelah reservasi berhasil | Batas per reward dan hasil reservasi bersifat publik. |
+| Nominal yang ditransfer | Sponsor dan penerima | Kode hasil, aksi, alamat dan waktu bersifat publik. |
+| Total privat per escrow | Researcher yang memilih untuk ikut | Transaksi opt-in bersifat publik. |
 
 Aplikasi memeriksa binding pesan terhadap escrow, laporan, pengirim, penerima dan versi sebelum menampilkan isi. Setiap pihak menandatangani digest revisi yang sama untuk publikasi. Revisi menghapus persetujuan terdahulu. Saat publikasi, server mengunci baris, memeriksa kedua tanda tangan dan membandingkan digest dengan teks yang dikirim. Persetujuan dapat ditarik sebelum terbit.
 

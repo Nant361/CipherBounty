@@ -4,7 +4,7 @@ pragma solidity ^0.8.27;
 import {ProgramEscrowTest} from "./ProgramEscrow.t.sol";
 import {ProgramEscrow} from "../src/ProgramEscrow.sol";
 import {ProgramEscrowV2} from "../src/ProgramEscrowV2.sol";
-import {euint128, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
+import {euint8, euint128, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ICleartextErrors} from "@fhevm/forge/ICleartextErrors.sol";
 
 /// Run the original end-to-end settlement suite against V2 through the frozen V1 interface.
@@ -54,6 +54,84 @@ contract ProgramEscrowV2Test is ProgramEscrowTest {
         escrow.claim(id);
         _finalize(escrow, SUCCESS);
         assertTrue(escrow.statusOf(id) == ProgramEscrow.Status.Paid);
+    }
+
+    /// The wallet-free walkthrough replays these synthetic values. No public network is involved.
+    function test_GuidedDemoV2() public {
+        _open();
+        emit log_named_uint("deposit", _wholeAvailable());
+        emit log_named_uint("cap", escrow.maxReward() / UNIT);
+        _authorize(A, 1);
+        _reserve(A, 40 * UNIT);
+        _finalize(escrow, SUCCESS);
+        _claim(A);
+        emit log_named_uint("firstPaid", _wholePaid(A));
+        emit log_named_uint("before", _wholeAvailable());
+
+        _authorize(B, 2);
+        uint64 request = 70 * UNIT;
+        assertLe(request, escrow.maxReward());
+        _reserve(B, request);
+        _finalize(escrow, ZERO);
+        assertTrue(escrow.statusOf(B) == ProgramEscrow.Status.NeedsRevision);
+        emit log_named_uint("requested", request / UNIT);
+        emit log_named_uint("declinedStatus", uint8(escrow.statusOf(B)));
+        emit log_named_uint("afterDecline", _wholeAvailable());
+        _assertAvailable(60 * UNIT);
+        vm.expectRevert(ProgramEscrow.InvalidAward.selector);
+        vm.prank(researcher);
+        escrow.claim(B);
+
+        _reserve(B, UNIT);
+        _finalize(escrow, SUCCESS);
+        assertTrue(escrow.statusOf(B) == ProgramEscrow.Status.Reserved);
+        emit log_named_uint("reservedStatus", uint8(escrow.statusOf(B)));
+        emit log_named_uint("reserved", decrypt(escrow.awardAmount(B), address(escrow), "researcher") / UNIT);
+        emit log_named_uint("remaining", _wholeAvailable());
+        _claim(B);
+        emit log_named_uint("paidStatus", uint8(escrow.statusOf(B)));
+        emit log_named_uint("paid", _wholePaid(B));
+        _assertAvailable(59 * UNIT);
+        _assertBalances(100 * UNIT, 41 * UNIT);
+    }
+
+    function _wholeAvailable() private returns (uint64) {
+        return decrypt(escrow.available(), address(escrow), "owner") / UNIT;
+    }
+
+    function _wholePaid(bytes32 id) private returns (uint64) {
+        return decrypt(escrow.awardTransferred(id), address(escrow), "researcher") / UNIT;
+    }
+
+    function test_ClaimSurvivesDelayedProofAndCanBeFinalizedOnlyOnce() public {
+        _reserveFirst();
+        vm.prank(researcher);
+        escrow.claim(A);
+        uint256 id = escrow.pendingId();
+        bytes32 handle = euint8.unwrap(escrow.resultHandle());
+        vm.warp(block.timestamp + 7 days);
+        assertEq(escrow.pendingId(), id);
+        assertEq(escrow.pendingAward(), A);
+        assertEq(euint8.unwrap(escrow.resultHandle()), handle);
+        assertTrue(escrow.statusOf(A) == ProgramEscrow.Status.PayoutPending);
+        vm.expectRevert(ProgramEscrow.Busy.selector);
+        vm.prank(owner);
+        escrow.closeIntake();
+        vm.expectRevert(ProgramEscrow.Busy.selector);
+        vm.prank(researcher);
+        escrow.claim(A);
+        _assertBalances(100 * UNIT, 40 * UNIT);
+
+        (uint8 outcome, bytes memory proof) = decryptPublicWithSignatures(escrow.resultHandle());
+        assertEq(outcome, SUCCESS);
+        vm.prank(outsider);
+        escrow.finalize(id, outcome, proof);
+        assertEq(escrow.pendingId(), 0);
+        assertTrue(escrow.statusOf(A) == ProgramEscrow.Status.Paid);
+        vm.expectRevert(ProgramEscrow.InvalidOperation.selector);
+        escrow.finalize(id, outcome, proof);
+        _closeAndRefund();
+        _assertBalances(160 * UNIT, 40 * UNIT);
     }
 
     function test_TriagerCannotAuthorizeThemselvesAfterRotation() public {

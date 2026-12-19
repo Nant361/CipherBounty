@@ -9,6 +9,7 @@ import { hexToString, isAddressEqual } from "viem";
 
 const deployed = JSON.parse(readFileSync("packages/chain/deployments/bsc-testnet.json", "utf8"));
 const web = JSON.parse(readFileSync("packages/chain/deployments/bsc-web.json", "utf8"));
+const sandbox = origin + "/programs/" + deployed.vault;
 let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
@@ -39,10 +40,10 @@ async function open(t, options = {}) {
 test("program page has readable desktop and mobile layouts in both themes", async t => {
   const page = await open(t, { reducedMotion: "reduce" });
   console.log("Chrome", browser.version());
-  await page.goto(origin);
+  await page.goto(sandbox);
   await ready(page);
   await link(page,"Submit report").waitFor();
-  assert.equal(await page.title(), "CipherBounty Sandbox");
+  assert.equal(await page.title(), "CipherBounty Sandbox | CipherBounty");
   assert.equal(await page.locator(".landscape img").getAttribute("fetchpriority"), "high");
   assert.equal(await page.locator(".landscape img").getAttribute("loading"), "eager");
   assert.equal(await page.evaluate(() => crossOriginIsolated), true);
@@ -68,7 +69,7 @@ test("program page has readable desktop and mobile layouts in both themes", asyn
 
 test("scope, rules, confirmed sandbox events, explorer destinations, catalog and wallet gates", async t => {
   const page = await open(t, { permissions: ["clipboard-read", "clipboard-write"] });
-  await page.goto(origin);
+  await page.goto(sandbox);
   await ready(page);
   await button(page,"View scope").click();
   await page.getByRole("heading", {name:"Out of scope"}).waitFor();
@@ -108,6 +109,7 @@ test("scope, rules, confirmed sandbox events, explorer destinations, catalog and
   await accessible(page);
   await page.keyboard.press("Escape");
   await link(page,"Back to program").click();
+  await page.waitForURL(sandbox);
   for (const label of ["My reports","Rewards","Workspace","Programs"]) {
     await link(page,label).click();
     await page.getByRole("heading",{ name: label,exact:true }).waitFor();
@@ -115,7 +117,7 @@ test("scope, rules, confirmed sandbox events, explorer destinations, catalog and
     await accessible(page);
   }
   await link(page,"CipherBounty").click();
-  await page.locator("#program").waitFor();
+  await link(page,"Start guided demo").waitFor();
 });
 
 test("mobile activity recovers from outages and keeps confirmed rows during a failed refresh", async t => {
@@ -135,7 +137,7 @@ test("mobile activity recovers from outages and keeps confirmed rows during a fa
     assert.equal(route.request().method(), "GET");
     return route.fulfill(response);
   });
-  await page.goto(origin);
+  await page.goto(sandbox);
   await ready(page);
   await page.getByRole("button", {name:/^Onchain/}).tap();
   await page.getByText("Could not load activity from BSC Testnet.").waitFor();
@@ -175,7 +177,7 @@ test("mobile activity recovers from outages and keeps confirmed rows during a fa
 
 test("mobile menu, dialog keyboard operation and visible focus", async t => {
   const page = await open(t, { viewport:{ width: 390, height:844 }, hasTouch:true, isMobile:true });
-  await page.goto(origin);
+  await page.goto(sandbox);
   await ready(page);
   await page.keyboard.press("Tab");
   assert.ok(await page.locator(".skip").evaluate(el => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none"));

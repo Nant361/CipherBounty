@@ -72,6 +72,10 @@ contract BscTokenTest is TestFhevm {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, vault.consentDigest(ref, recipient, nonce, deadline));
         vm.prank(triager);
         vault.authorizeAward(ref, recipient, nonce, deadline, abi.encodePacked(r, s, v));
+        _attempt(ref, requested, expected);
+    }
+
+    function _attempt(bytes32 ref, uint64 requested, uint8 expected) private {
         (externalEuint64 input, bytes memory proof) = encryptUint64(requested, address(vault), owner);
         vm.prank(owner);
         vault.reserve(ref, input, proof);
@@ -84,19 +88,32 @@ contract BscTokenTest is TestFhevm {
         _fund(100 * UNIT, 1);
         bytes32 ref = keccak256("fork-reference");
         _reserve(ref, 1, 40 * UNIT, 1);
-        _reserve(keccak256("second-reference"), 2, 70 * UNIT, 0);
         assertEq(decrypt(vault.available(), address(vault), "fork-owner"), 60 * UNIT);
         vm.prank(recipient);
         vault.claim(ref);
         _finish(1);
         assertEq(decrypt(TOKEN.confidentialBalanceOf(recipient), address(TOKEN), "fork-recipient"), 40 * UNIT);
+
+        bytes32 revised = keccak256("second-reference");
+        _reserve(revised, 2, 70 * UNIT, 0);
+        assertTrue(vault.statusOf(revised) == ProgramEscrow.Status.NeedsRevision);
+        assertEq(decrypt(vault.available(), address(vault), "fork-owner"), 60 * UNIT);
+        _attempt(revised, UNIT, 1);
+        assertTrue(vault.statusOf(revised) == ProgramEscrow.Status.Reserved);
+        assertEq(decrypt(vault.awardAmount(revised), address(vault), "fork-recipient"), UNIT);
+        vm.prank(recipient);
+        vault.claim(revised);
+        _finish(1);
+        assertTrue(vault.statusOf(revised) == ProgramEscrow.Status.Paid);
+        assertEq(decrypt(TOKEN.confidentialBalanceOf(recipient), address(TOKEN), "fork-recipient"), 41 * UNIT);
+        assertEq(decrypt(vault.available(), address(vault), "fork-owner"), 59 * UNIT);
         vm.prank(owner);
         vault.closeIntake();
         vm.warp(vault.refundAfter());
         vm.prank(owner);
         vault.refundAvailable();
         _finish(1);
-        assertEq(decrypt(TOKEN.confidentialBalanceOf(owner), address(TOKEN), "fork-owner"), 60 * UNIT);
+        assertEq(decrypt(TOKEN.confidentialBalanceOf(owner), address(TOKEN), "fork-owner"), 59 * UNIT);
     }
 }
 

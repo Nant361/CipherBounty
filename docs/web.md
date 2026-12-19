@@ -2,7 +2,7 @@
 
 ## Lihat hasil tanpa wallet
 
-1. Ikuti [setup lokal](../README.md#coba-dari-komputer-sendiri). Dengan `npm run web:db`, PostgreSQL memakai Unix socket privat di `~/.local/share/cipherbounty/web-db` pada port 5497. Skrip menerapkan [migrasi](../db/migrations) berurutan dan dapat dijalankan ulang.
+1. Ikuti [setup lokal](../README.id.md#coba-dari-komputer-sendiri). [Beranda](http://127.0.0.1:3097/) dan [guided demo](http://127.0.0.1:3097/demo) bisa digunakan tanpa PostgreSQL. Untuk katalog dan workspace, jalankan `npm run web:db`. PostgreSQL memakai Unix socket privat di `~/.local/share/cipherbounty/web-db` pada port 5497. Skrip menerapkan [migrasi](../db/migrations) berurutan dan dapat dijalankan ulang.
 2. Buka [Programs](http://127.0.0.1:3097/programs) di Chrome. Cari program berdasarkan nama, alamat atau scope. Katalog memeriksa status hingga delapan escrow per halaman. **My programs** memfilter program berdasarkan peran wallet.
 3. Buka **CipherBounty Relay** setelah `npm run web:seed:release`. **Overview** menunjukkan sponsor dan perubahan triager. **Rules** memuat komitmen kebijakan. **Onchain activity** menghubungkan hasil operasi dengan BscScan. Periksa dua deposit, pergantian triager, klaim berstatus **Paid** dan refund.
 4. Seed hanya memulihkan metadata publik. Laporan dan persetujuan offchain milik instalasi lain tetap berada di instalasi tersebut. Untuk melihat alur review secara otomatis tanpa membeli token, jalankan `npm run test:web:disclosure` setelah build produksi. Tes memakai tiga browser, server lokal sementara di 3098, identitas sintetis, PostgreSQL terpisah dan status escrow simulasi.

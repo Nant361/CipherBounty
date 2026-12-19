@@ -1,0 +1,14 @@
+{
+  "deposit": 100,
+  "cap": 100,
+  "firstPaid": 40,
+  "before": 60,
+  "requested": 70,
+  "declinedStatus": 3,
+  "afterDecline": 60,
+  "reservedStatus": 4,
+  "reserved": 1,
+  "remaining": 59,
+  "paidStatus": 6,
+  "paid": 1
+}

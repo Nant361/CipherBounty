@@ -37,8 +37,8 @@ export const sandbox: Project = {
   runtimeHash: runtimeHash as Hex, deployHash: deployment.transactions.deploy as Hex,
 };
 export function programPath(project: Project, page = "") {
-  const base = project.address === sandbox.address ? "" : "/programs/" + project.address;
-  return page ? base + "/" + page : base || "/";
+  if (page && project.address === sandbox.address) return "/" + page;
+  return "/programs/" + project.address + (page ? "/" + page : "");
 }
 export function programApi(project: Project, path = "program") {
   if (project.address === sandbox.address) return path;

@@ -5,8 +5,8 @@ import "@fontsource-variable/geist-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "CipherBounty Sandbox", template: "%s | CipherBounty" },
-  description: "Submit a private test report and track your encrypted reward on BSC Testnet.",
+  title: { default: "CipherBounty | Private bug bounty payouts", template: "%s | CipherBounty" },
+  description: "See how a bug bounty escrow checks encrypted budgets and pays researchers with Zama on BSC Testnet.",
   icons: { icon: "/cipher.png" },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
