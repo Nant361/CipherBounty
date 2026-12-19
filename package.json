@@ -1,0 +1,81 @@
+{
+  "name": "cipherbounty",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@openzeppelin/confidential-contracts": "0.5.3",
+    "@openzeppelin/contracts": "5.6.1",
+    "@openzeppelin/contracts-upgradeable": "5.6.1",
+    "@tanstack/react-query": "5.108.9",
+    "@zama-fhe/sdk": "3.9.2",
+    "encrypted-types": "0.0.4",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
+    "openpgp": "6.3.3",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sonner": "2.0.8",
+    "viem": "2.58.14",
+    "wagmi": "3.7.12",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fhevm/forge": "0.14.2",
+    "@next/eslint-plugin-next": "16.5.3",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "forge-std": "https://codeload.github.com/foundry-rs/forge-std/tar.gz/refs/tags/v1.11.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
+  },
+  "overrides": {
+    "@openzeppelin/confidential-contracts": {
+      "@fhevm/solidity": "$@fhevm/solidity"
+    }
+  },
+  "scripts": {
+    "build": "forge build --skip test --skip script && node scripts/generate-abi.mjs --check && tsc --noEmit",
+    "abi": "forge build --skip test --skip script && node scripts/generate-abi.mjs",
+    "test:contracts": "forge test --offline",
+    "test:client": "node --import tsx --test packages/chain/src/*.test.ts",
+    "test": "npm run build && forge fmt --check contracts && npm run test:contracts && npm run test:client",
+    "test:fork": "FOUNDRY_PROFILE=bsc forge test --threads 1 -vv",
+    "test:relayer": "node --import tsx scripts/check-zama.ts",
+    "deploy:dry": "bash scripts/dry-run.sh",
+    "testnet:prepare": "npm run build && node --import tsx scripts/testnet.ts prepare",
+    "testnet:deploy": "npm run build && node --import tsx scripts/testnet.ts deploy",
+    "testnet:fund": "npm run build && node --import tsx scripts/testnet.ts fund",
+    "testnet:claim": "npm run build && node --import tsx scripts/testnet.ts claim",
+    "testnet:verify": "npm run build && node --import tsx scripts/verify-demo.ts",
+    "testnet:verify:web": "node --import tsx scripts/verify-web.ts",
+    "testnet:verify:lab": "tsx --tsconfig apps/web/tsconfig.json scripts/verify-lab.mjs",
+    "web:seed:lab": "npm run testnet:verify:lab -- --seed",
+    "web:db": "bash scripts/web-db.sh",
+    "web:db:stop": "bash scripts/web-db.sh stop",
+    "web:dev": "npm run web:assets && next dev apps/web --webpack -H 127.0.0.1 -p 3097",
+    "web:assets": "node scripts/web-assets.mjs",
+    "web:build": "npm run web:assets && next build apps/web --webpack",
+    "web:start": "next start apps/web -H 127.0.0.1 -p 3097",
+    "web:lint": "cd apps/web && eslint src next.config.mjs --max-warnings=0",
+    "test:web": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/envelope.test.mjs tests/web/activity.test.mjs tests/web/deployment.test.mjs",
+    "test:web:db": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/storage.test.mjs tests/web/lifecycle.test.mjs",
+    "test:web:lab": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/lab.test.mjs",
+    "test:web:browser": "tsx --tsconfig apps/web/tsconfig.json --test --test-concurrency=1 tests/web/api.test.mjs tests/web/public.test.mjs tests/web/programs.test.mjs tests/web/workflows.test.mjs",
+    "web:types": "tsc -p apps/web/tsconfig.json --noEmit"
+  }
+}

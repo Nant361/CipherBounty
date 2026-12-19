@@ -1,0 +1,30 @@
+[profile.default]
+src = "contracts/src"
+test = "contracts/test"
+script = "contracts/script"
+out = "contracts/out"
+cache_path = "contracts/cache"
+libs = ["node_modules"]
+solc_version = "0.8.30"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+auto_detect_remappings = false
+remappings = [
+  "forge-std/=node_modules/forge-std/src/",
+  "encrypted-types/=node_modules/encrypted-types/",
+  "@fhevm/forge/=node_modules/@fhevm/forge/src/",
+  "@fhevm/solidity/=node_modules/@fhevm/solidity/",
+  "@openzeppelin/=node_modules/@openzeppelin/"
+]
+
+[rpc_endpoints]
+bnb_smart_chain_testnet = "https://bsc-testnet-dataseed.bnbchain.org"
+
+# Explicit opt-in; normal tests do not access a network.
+[profile.bsc]
+test = "contracts/fork"
+
+# Uses a fresh SDK input proof with unmodified testnet protocol contracts.
+[profile.relayer]
+test = "contracts/relayer"
