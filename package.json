@@ -72,10 +72,18 @@
     "web:build": "npm run web:assets && next build apps/web --webpack",
     "web:start": "next start apps/web -H 127.0.0.1 -p 3097",
     "web:lint": "cd apps/web && eslint src next.config.mjs --max-warnings=0",
-    "test:web": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/envelope.test.mjs tests/web/activity.test.mjs tests/web/deployment.test.mjs",
-    "test:web:db": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/storage.test.mjs tests/web/lifecycle.test.mjs",
+    "test:web": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/envelope.test.mjs tests/web/activity.test.mjs tests/web/deployment.test.mjs tests/web/wrapping.test.mjs",
+    "test:web:db": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/storage.test.mjs tests/web/lifecycle.test.mjs tests/web/indexer.test.mjs tests/web/retention.test.mjs",
     "test:web:lab": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/lab.test.mjs",
+    "test:web:release": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/release.test.mjs",
+    "test:web:bootstrap": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/bootstrap.test.mjs",
+    "test:web:disclosure": "tsx --tsconfig apps/web/tsconfig.json --test tests/web/disclosure.test.mjs",
     "test:web:browser": "tsx --tsconfig apps/web/tsconfig.json --test --test-concurrency=1 tests/web/api.test.mjs tests/web/public.test.mjs tests/web/programs.test.mjs tests/web/workflows.test.mjs",
-    "web:types": "tsc -p apps/web/tsconfig.json --noEmit"
+    "web:types": "tsc -p apps/web/tsconfig.json --noEmit",
+    "web:index": "tsx --tsconfig apps/web/tsconfig.json scripts/index-events.mjs",
+    "web:retention": "tsx --tsconfig apps/web/tsconfig.json scripts/retention.mjs",
+    "test:web:smoke": "tsx --tsconfig apps/web/tsconfig.json --test --test-concurrency=1 tests/web/api.test.mjs tests/web/programs.test.mjs",
+    "testnet:verify:release": "tsx --tsconfig apps/web/tsconfig.json scripts/verify-release.mjs",
+    "web:seed:release": "npm run testnet:verify:release -- --seed"
   }
 }

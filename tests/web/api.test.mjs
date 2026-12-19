@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { request } from "@playwright/test";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { origin } from "./browser.mjs";
+import { sandbox } from "../../apps/web/src/lib/program.ts";
+
+test("local SIWE session checks, private views, single-use challenge and logout", async t => {
+  const client = await request.newContext({ baseURL: origin, extraHTTPHeaders: { Origin: origin } });
+  t.after(() => client.dispose());
+  const account = privateKeyToAccount(generatePrivateKey());
+  const other = privateKeyToAccount(generatePrivateKey());
+  const headers = { "x-cb-account": account.address };
+  const query = () => client.get("/api/reports?view=mine", { headers });
+  const scoped = "/api/programs/" + sandbox.address.toLowerCase();
+  const catalog = await (await client.get("/api/programs")).json();
+  assert.ok(catalog.some(item => item.address === sandbox.address));
+  assert.ok(catalog.every(item => !("ciphertext" in item || "signature" in item || "awardId" in item)));
+  assert.equal((await client.get("/api/programs/unknown")).status(),404);
+  assert.equal((await client.post("/api/programs",{headers,data:{}})).status(),401);
+  assert.equal((await client.get(scoped+"/reports?view=mine",{headers})).status(),401);
+  const challenge = "/api/auth/nonce", verify = "/api/auth/verify";
+  const data = { address: account.address };
+  assert.equal((await query()).status(), 401);
+  assert.equal((await client.post(challenge, { data, headers: { Origin: "http://localhost:3097" } })).status(), 403);
+  assert.equal((await client.post(challenge, { data: "invalid content type" })).status(), 415);
+  const response = await client.post(challenge, { data });
+  assert.equal(response.status(), 200);
+  const snapshot = await client.storageState();
+  const challengeCookie = snapshot.cookies.find(c => c.name === "cb-challenge");
+  assert.ok(challengeCookie?.httpOnly && challengeCookie.sameSite === "Strict");
+  const { message } = await response.json();
+  assert.ok(message.startsWith(new URL(origin).host + " wants you to sign in with your Ethereum account:\n" + account.address));
+  assert.ok(message.includes("URI: " + origin + "\nVersion: 1\nChain ID: 97\n"));
+  const signed = { signature: await account.signMessage({ message }) };
+  const verified = await client.post(verify, { data: signed });
+  assert.equal(verified.status(), 200);
+  assert.equal((await verified.json()).wallet, account.address);
+  const replay = await request.newContext({ baseURL: origin, storageState: snapshot });
+  t.after(() => replay.dispose());
+  assert.equal((await replay.post(verify, { headers: { Origin: origin }, data: signed })).status(), 401);
+
+  const session = await client.storageState();
+  const cookie = session.cookies.find(c => c.name === "cb-session");
+  assert.ok(cookie?.httpOnly && cookie.sameSite === "Strict");
+  const mine = await query();
+  assert.equal(mine.status(), 200);
+  assert.match(mine.headers()["cache-control"], /no-store/);
+  assert.deepEqual(await mine.json(), []);
+  assert.deepEqual(await (await client.get(scoped+"/reports?view=mine",{headers})).json(),[]);
+  assert.equal((await client.post("/api/programs",{headers,data:{owner:account.address}})).status(),400);
+  assert.equal((await client.post(scoped+"/receipts",{headers,data:{outcome:"Paid"}})).status(),400);
+  assert.equal((await client.post(scoped+"/keys/approve",{headers,data:{}})).status(),403);
+  for (const view of ["inbox", "funding"]) {
+    assert.equal((await client.get("/api/reports?view=" + view, { headers })).status(), 403);
+  }
+  assert.equal((await client.get("/api/reports?view=mine", { headers: { "x-cb-account": other.address } })).status(), 401);
+  assert.equal((await client.post("/api/reports", { headers, data: { title: "Plaintext is not accepted" } })).status(), 400);
+  assert.equal((await client.post("/api/reports", { headers, data: { ciphertext: "a".repeat(76000) } })).status(), 413);
+  assert.equal((await client.post("/api/auth/logout", { headers, data: {} })).status(), 200);
+  assert.equal((await query()).status(), 401);
+  const result = await client.get("/api/auth/session", { headers });
+  assert.deepEqual(await result.json(), { wallet: null });
+});

@@ -16,3 +16,17 @@ test-results/
 apps/web/public/fhe-worker.js
 
 apps/web/next-env.d.ts
+
+# Local secrets, exports and inspection artifacts must stay out of public commits.
+*.asc
+*.key
+*.pem
+*.p12
+*.dump
+*.sql.gz
+test-only.json
+run.json
+.envrc
+*.har
+.playwright/
+playwright/.auth/

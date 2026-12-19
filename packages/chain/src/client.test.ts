@@ -120,6 +120,16 @@ test("private reads use the escrow permit and never fall back to public disclosu
   assert.equal(disclose.mock.callCount(), 0);
 });
 
+test("reputation permits 128-bit totals without widening token amounts", async (t) => {
+  const { client } = fixture(t);
+  let value = maxUint64 + 1n;
+  t.mock.method(Decryption.prototype, "decryptValues", async () => ({ [amountHandle]: value }));
+  await assert.rejects(client.decryptAmount(amountHandle), /Invalid decrypted amount/);
+  assert.equal(await client.decryptAmount(amountHandle,128),value);
+  value = 1n << 128n;
+  await assert.rejects(client.decryptAmount(amountHandle,128), /Invalid decrypted amount/);
+});
+
 test("rejects mainnet, disconnected accounts and stale wallet state", async (t) => {
   const { client, walletClient, publicClient, transport, state } = fixture(t);
   const mainnet = createPublicClient({ chain: bsc, transport });

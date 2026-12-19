@@ -1,0 +1,38 @@
+{
+  "chainId": 97,
+  "vault": "0x9282869FBF95097F7821F6A2a4a1358B02C75580",
+  "owner": "0x032D3C6Ea2982dBf2e4E83403D7D79833a8bed38",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "policy": {
+    "title": "CipherBounty Lab",
+    "description": "Try a private report and a reward claim in a separate BSC Testnet escrow.",
+    "scope": [
+      "Program switcher",
+      "Claim confirmation"
+    ],
+    "rules": "Use a synthetic report and test tokens only. Include the expected behavior and what appeared on screen. Keep credentials and real findings out of the report.",
+    "cap": "5",
+    "settlement": 172800,
+    "triager": "0x08d94185954A601782Ae28bc41a4e28E9A10A3Fa"
+  },
+  "policyHash": "0x1de82b9b8bd9157fcf94d7358c8dbc69f588b09c28d094fa2c03d9b69e7b1fd8",
+  "creationHash": "0x2edfd269ff6da9f0e9193ec06f58a9aa970b6ae1bb9a30b14903490045c0ba6d",
+  "runtimeHash": "0x51ff2e2e92eb7ce7588f68817c998110eb962f906b3035742905d8783a6e8fae",
+  "firstBlock": "149415275",
+  "awardId": "0xf274edfdb9e56bbd103fc61a1cc3269ece024f209233cbda987bfc88b87ba635",
+  "transactions": {
+    "deploy": "0x06ce312ddc25f1cacce2dc23e9b629ee11503943fe6f2f987a8a200f494a73b6",
+    "mint": "0x71fc745cd19e2a9c467d38e5ca293f1000396c189d3cff9725e25e8d2a461f0b",
+    "approve": "0x39c0488f376df91b9f935eae34713467850e8862b69f6a115ce034cce3643f65",
+    "wrap": "0x2a3eaf45392da24885c6cde548cb6bde3a349240b0ff9d23665d09bfd05db2b5",
+    "operator": "0x32b5b247e21187cf19334581b80fe0dfe1ef33fdbe99b79051b485afe8f6cd35",
+    "fund": "0xa7802da0ff8e5c0c4818fd73aaf364d3582aaaa4bbf505febe5f365a516c531e",
+    "revoke": "0x09415b602ddf56b059478b11e6649b974cea1e055e1026b3b5aa089fc4c1b3fb",
+    "finalizeFund": "0xacd9a7dc8a5664b6b49764e0269d19bb370f8b3e05c326f643140be633743f2a",
+    "authorize": "0x41c904d215ff1c43361d1fe93ab8fad69bdaccab0c6ede437638fb5931e8ff35",
+    "reserve": "0xe65863230773609315862b4d81ee7a2dd96d0815dfcf79be12db46af223972e6",
+    "finalizeReserve": "0x0432f6c56e8c3acb32bff5d289f3ac08cdeece40dbcd2b00ce9439b72ec40ced",
+    "claim": "0xa314e937148060e6204519b4e4667bd439511d999b898bf727fe38015dfd70b7",
+    "finalizeClaim": "0xf09dd9a2abb69a28aa19f3ab8b5b600f4e13fd51114b137f39f56ab48fcd237a"
+  }
+}

@@ -1,0 +1,63 @@
+name: CipherBounty CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Contracts, web and isolated database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PLAYWRIGHT_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Compile, compare ABIs and bytecode, run Foundry and SDK tests
+        run: npm test
+      - name: Check the web application
+        run: |
+          npm run web:types
+          npm run web:lint
+          npm run test:web
+      - name: Initialize private PostgreSQL socket
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
+          npm run web:db
+      - name: Test access, workflows and chain projection
+        run: npm run test:web:db
+      - name: Build production assets
+        run: npm run web:build
+      - name: Check private reviews and dual publication consent
+        run: npm run test:web:disclosure
+      - name: Exercise the local API and browser with synthetic wallets
+        run: |
+          npm run web:start > "$RUNNER_TEMP/web.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 --silent --output /dev/null http://127.0.0.1:3097/api/programs
+          npm run test:web:smoke
+      - name: Stop the database
+        if: always()
+        run: |
+          if test -f "$HOME/.local/share/cipherbounty/web-db/pgdata/postmaster.pid"; then
+            npm run web:db:stop
+          fi
